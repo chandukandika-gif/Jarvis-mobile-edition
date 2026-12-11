@@ -5,91 +5,51 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>J.A.R.V.I.S</title>
 <style>
-*{margin:0;padding:0;box-sizing:border-box;font-family:sans-serif}
-body{background:#000;color:#0ff;padding:15px}
-header{text-align:center} header h1{letter-spacing:5px}
-.core{width:120px;height:120px;border:2px solid #0ff;border-radius:50%;margin:20px auto;box-shadow:0 0 20px #0ff}
-.status{border:1px solid #0ff;padding:10px;margin:10px 0;font-size:12px}
-.chat{border:1px solid #0ff;height:220px;overflow-y:auto;padding:10px;font-size:14px;color:#fff}
-.msg{margin:6px 0;padding:6px;border-left:3px solid #0ff;background:#111;word-wrap:break-word}
-.input-area{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
-input{flex:1;padding:12px;background:#000;border:1px solid #0ff;color:#0ff;font-size:16px}
-button{background:#0ff;color:#000;border:none;padding:12px 12px;font-weight:bold;font-size:13px;cursor:pointer}
+body{background:#000;color:#0ff;padding:15px;font-family:sans-serif}
+.chat{border:1px solid #0ff;height:220px;overflow-y:auto;padding:10px;color:#fff}
+.msg{margin:6px 0;padding:6px;background:#111;border-left:3px solid #0ff}
+input{flex:1;padding:12px;background:#000;border:1px solid #0ff;color:#0ff}
+button{background:#0ff;color:#000;padding:12px;border:none;font-weight:bold}
+.input-area{display:flex;gap:8px;margin-top:12px}
 </style>
 </head>
 <body>
-<header><h1>J.A.R.V.I.S</h1><p>PERSONAL AI ASSISTANT - EP 06 TOOLS</p></header>
-<div class="core"></div>
-<div class="status">🛠 TOOLS ACTIVE: Time | Weather | Timer | Joke | Quote | News | Translate | Currency | Dictionary | Password | Wiki | YouTube | Crypto</div>
+<h1 style="text-align:center">J.A.R.V.I.S</h1>
 <div class="chat" id="chat"></div>
 <div class="input-area">
-<input id="msg" placeholder="Try: What is weather? / Play telugu songs / Bitcoin price">
+<input id="msg" placeholder="Type here...">
 <button onclick="sendMsg()">EXECUTE</button>
-<button onclick="startMic()">🎙</button>
-<button onclick="document.getElementById('img-input').click()">📷</button>
-<button onclick="clearMemory()">CLEAR</button>
-<input id="img-input" type="file" accept="image/*" style="display:none">
 </div>
 <script>
 let API_KEY = localStorage.getItem('jarvis_key');
 if(!API_KEY){ API_KEY = prompt('Enter Gemini API Key:'); if(API_KEY) localStorage.setItem('jarvis_key', API_KEY); }
-const MODELS = ["gemini-3.5-flash-lite","gemini-3.5-flash","gemini-flash-latest"];
+const MODELS = ["gemini-3.5-flash-lite","gemini-3.5-flash"];
 let MEMORY = JSON.parse(localStorage.getItem('jarvis_memory')||'[]');
-const chat=document.getElementById('chat'); const input=document.getElementById('msg');
-function add(t){ const d=document.createElement('div'); d.className='msg'; d.innerText=t; chat.appendChild(d); chat.scrollTop=chat.scrollHeight; }
-MEMORY.forEach(m=>add((m.role=='user'?'YOU: ':'JARVIS: ')+m.text));
-function speak(t){ const u=new SpeechSynthesisUtterance(t.replace(/[*#_]/g,'')); u.lang='en-IN'; speechSynthesis.speak(u); }
-function clearMemory(){ MEMORY=[]; localStorage.removeItem('jarvis_memory'); chat.innerHTML=''; add('JARVIS: Memory cleared'); }
-
-// ===== TOOLS ROUTER =====
-async function tryTool(q){
-  const l=q.toLowerCase();
-  // 1 TIME
-  if(l.includes('time')){ const t=new Date().toLocaleTimeString('en-IN',{timeZone:'Asia/Kolkata'}); return 'Boss, ippudu time '+t+' (IST).'; }
-  // 2 WEATHER - No Key
-  if(l.includes('weather')){
+const chat=document.getElementById('chat');
+const input=document.getElementById('msg');
+function add(t){ const d=document.createElement('div'); d.className='msg'; d.innerText=t; chat.appendChild(d); }
+function speak(t){ const u=new SpeechSynthesisUtterance(t); u.lang='en-IN'; speechSynthesis.speak(u); }
+async function callGemini(p){
+  const contents=MEMORY.slice(-10).map(m=>({role:m.role,parts:[{text:m.text}]}));
+  contents.push({role:'user',parts:[{text:p}]});
+  for(const m of MODELS){
     try{
-      const r=await fetch('https://wttr.in/Nellimarla?format=j1'); const d=await r.json(); const c=d.current_condition[0];
-      return `Weather in Nellimarla: ${c.temp_C}°C, Feels like ${c.FeelsLikeC}°C, ${c.weatherDesc[0].value}, Humidity ${c.humidity}%, Wind ${c.windspeedKmph} km/h.`;
-    }catch(e){ return 'Weather tool lo error, konchem aagi malli adugu.'; }
+      const res=await fetch("https://generativelanguage.googleapis.com/v1beta/models/"+m+":generateContent?key="+API_KEY,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({contents:contents})});
+      const data=await res.json();
+      if(data.error) continue;
+      return data.candidates[0].content.parts[0].text;
+    }catch(e){}
   }
-  // 3 TIMER
-  if(l.includes('timer')){
-    const m=parseInt(l.match(/\d+/)?.[0]||1);
-    setTimeout(()=>{ add('JARVIS: Timer Done! '+m+' minute ayyindhi!'); speak('Timer done boss'); }, m*60000);
-    return m+' minute timer set chesa, Boss! Time ayyagane cheptha.';
-  }
-  // 4 DICE / COIN
-  if(l.includes('dice')||l.includes('roll')) return 'Dice vesanu Boss! Vachindhi: '+(Math.floor(Math.random()*6)+1);
-  if(l.includes('coin')||l.includes('toss')) return 'Coin toss: '+(Math.random()>0.5?'Heads!':'Tails!');
-  // 5 JOKE
-  if(l.includes('joke')){
-    try{ const r=await fetch('https://official-joke-api.appspot.com/random_joke'); const d=await r.json(); return d.setup+' ... '+d.punchline; }catch(e){ return 'Why did developer go broke? Because he used up all his cache!'; }
-  }
-  // 6 QUOTE
-  if(l.includes('quote')||l.includes('motivat')){
-    const qs=['We don\'t watch the future. We build it.','Small steps every day = Big future.','Nuvvu try chesthunnav, adhe pedda vishayam.'];
-    return 'Quote of the day: '+qs[Math.floor(Math.random()*qs.length)];
-  }
-  // 7 NEWS
-  if(l.includes('news')){
-    try{ const r=await fetch('https://hn.algolia.com/api/v1/search?tags=front_page&hitsPerPage=3'); const d=await r.json(); return 'Top Tech News:\n1. '+d.hits[0].title+'\n2. '+d.hits[1].title+'\n3. '+d.hits[2].title; }catch(e){ return 'News load avvaledhu, konchem aagi try chey.'; }
-  }
-  // 8 TRANSLATE
-  if(l.includes('translate')){
-    const txt=q.replace(/translate/i,'').replace(/to telugu/i,'').trim()||'hello';
-    try{ const r=await fetch('https://api.mymemory.translated.net/get?q='+encodeURIComponent(txt)+'&langpair=en|te'); const d=await r.json(); return txt+' in Telugu: '+d.responseData.translatedText; }catch(e){ return 'Translate error.'; }
-  }
-  // 9 CURRENCY
-  if(l.includes('dollar')||l.includes('usd')||l.includes('currency')){
-    try{ const r=await fetch('https://open.er-api.com/v6/latest/USD'); const d=await r.json(); return '1 USD = '+d.rates.INR+' INR (Live Rate).'; }catch(e){ return 'Currency rate load avvaledhu.'; }
-  }
-  // 10 DICTIONARY
-  if(l.includes('meaning')||l.includes('mean')){
-    const w=l.replace('meaning','').replace('mean','').replace('of','').replace('what is','').trim().split(' ')[0];
-    try{ const r=await fetch('https://api.dictionaryapi.dev/api/v2/entries/en/'+w); const d=await r.json(); return w+' meaning: '+d[0].meanings[0].definitions[0].definition; }catch(e){ return 'Aa word ki meaning dorakaledhu.'; }
-  }
-  // 11 PASSWORD
-  if(l.includes('password')){ const chars='ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789@#'; let p=''; for(let i=0;i<12;i++) p+=chars[Math.floor(Math.random()*chars.length)]; return 'Strong Password: '+p+' - Ee password ni evariki cheppaku!'; }
-  // 12 WIKIPEDIA
-  if(l.includes('
+  return 'Error';
+}
+async function sendMsg(){
+  const t=input.value.trim(); if(!t) return;
+  add('YOU: '+t); input.value='';
+  add('JARVIS: Thinking...');
+  const reply=await callGemini(t);
+  chat.lastChild.innerText='JARVIS: '+reply;
+  speak(reply);
+}
+</script>
+</body>
+</html>
