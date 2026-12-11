@@ -164,3 +164,20 @@ if(clearBtn){
     add('J.A.R.V.I.S: Memory cleared, Boss.', 'ai');
   };
 }
+// FIX - SEND BUTTON FORCE
+const sendBtn = document.getElementById('send');
+if(sendBtn){
+  sendBtn.onclick = () => {
+    const t = input.value.trim();
+    if(!t) return;
+    add('YOU: ' + t, 'user');
+    input.value = '';
+    askGemini(t);
+  };
+}
+// ENTER KEY FIX
+input.addEventListener('keydown', (e) => {
+  if(e.key === 'Enter'){
+    sendBtn.click();
+  }
+});
