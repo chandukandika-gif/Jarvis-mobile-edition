@@ -44,16 +44,13 @@ async function callGemini(p){
 }
 async function sendMsg(){
   const t=input.value.trim(); if(!t) return;
-  // TIME TOOL - CHINNA ADD
+  add('YOU: '+t); input.value='';
   if(t.toLowerCase().includes('time')){
     const now=new Date().toLocaleTimeString('en-IN',{timeZone:'Asia/Kolkata'});
-    add('YOU: '+t); input.value='';
     add('JARVIS [TOOL]: Boss, ippudu time '+now+' (IST)');
     speak('Boss, ippudu time '+now);
     return;
   }
-  const t=input.value.trim(); if(!t) return;
-  add('YOU: '+t); input.value='';
   add('JARVIS: Thinking...');
   const reply=await callGemini(t);
   chat.lastChild.innerText='JARVIS: '+reply;
