@@ -1,6 +1,3 @@
-// JARVIS - FINAL FIXED VERSION
-alert("JARVIS Loaded!"); // Test kosam - Site open ayyagane idi ravali
-
 let API_KEY = localStorage.getItem('jarvis_key');
 if(!API_KEY){
   API_KEY = prompt('Enter your Gemini API Key:');
