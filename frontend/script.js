@@ -131,6 +131,7 @@ function speak(text){
 
 // SEND - SINGLE & FINAL
 sendBtn.onclick = () => {
+  alert("Button Clicked! - " + input.value);
   const t = input.value.trim();
   if(!t) return;
   add('YOU: ' + t, 'user');
