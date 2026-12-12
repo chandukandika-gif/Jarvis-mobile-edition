@@ -30,7 +30,9 @@ button{background:#38bdf8;color:#000;padding:12px 9px;border:none;font-weight:bo
 const chat=document.getElementById('chat');
 const input=document.getElementById('msg');
 function add(t){var d=document.createElement('div');d.className='msg';d.innerText=t;chat.appendChild(d);chat.scrollTop=chat.scrollHeight;}
-function speak(t){try{var u=new SpeechSynthesisUtterance(t);u.lang='en-IN';speechSynthesis.speak(u);}catch(e){}}
+let voiceOn=true;
+function toggleVoice(){voiceOn=!voiceOn;document.getElementById('voiceBtn').innerText=voiceOn?'VOICE: ON':'VOICE: OFF';if(voiceOn) speak('Voice On Boss');}
+function speak(t){if(!voiceOn) return;try{speechSynthesis.cancel();var u=new SpeechSynthesisUtterance(t);u.lang='en-IN';u.rate=1;u.pitch=0.9;speechSynthesis.speak(u);}catch(e){}}
 function clearChat(){chat.innerHTML='';add('JARVIS: Chat cleared Boss!');}
 function openCam(){document.getElementById('camInput').click();}
 function photoTaken(el){if(el.files.length>0){add('JARVIS CAMERA: Photo vachindhi Boss!');speak('Photo received Boss');}}
