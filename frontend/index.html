@@ -15,6 +15,11 @@ input{flex:1;padding:13px;background:#0f172a;border:1px solid #38bdf8;color:#fff
 button{background:#38bdf8;color:#000;padding:12px 9px;border:none;font-weight:bold;border-radius:8px;cursor:pointer}
 </style>
 </head>
+  <script>
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('sw.js');
+}
+  </script>
 <body>
 <h1>J.A.R.V.I.S</h1>
 <div class="chat" id="chat"></div>
