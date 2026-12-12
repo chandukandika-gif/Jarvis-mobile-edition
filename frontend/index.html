@@ -6,11 +6,12 @@
 <title>JARVIS</title>
 <style>
 body{background:#020617;color:#38bdf8;padding:12px;font-family:sans-serif;margin:0}
+h1{text-align:center;margin:5px 0}
 .chat{border:1px solid #1e293b;background:#0f172a;height:340px;overflow-y:auto;padding:12px;border-radius:12px;color:#fff}
 .msg{margin:8px 0;padding:9px;background:#1e293b;border-left:3px solid #38bdf8;border-radius:6px;white-space:pre-wrap}
 .input-area{display:flex;gap:6px;margin-top:12px}
 input{flex:1;padding:13px;background:#0f172a;border:1px solid #38bdf8;color:#fff;border-radius:8px}
-button{background:#38bdf8;color:#000;padding:12px 10px;border:none;font-weight:bold;border-radius:8px}
+button{background:#38bdf8;color:#000;padding:12px 9px;border:none;font-weight:bold;border-radius:8px;cursor:pointer}
 </style>
 </head>
 <body>
@@ -18,14 +19,21 @@ button{background:#38bdf8;color:#000;padding:12px 10px;border:none;font-weight:b
 <div class="chat" id="chat"></div>
 <div class="input-area">
 <input id="msg" placeholder="Ask JARVIS...">
+<button onclick="startMic()">MIC</button>
+<button onclick="openCam()">CAM</button>
 <button onclick="clearChat()">CLEAR</button>
 <button onclick="sendMsg()">EXECUTE</button>
 </div>
+<input type="file" id="camInput" accept="image/*" capture="camera" style="display:none" onchange="photoTaken(this)">
 <script>
 const chat=document.getElementById('chat');
 const input=document.getElementById('msg');
 function add(t){var d=document.createElement('div');d.className='msg';d.innerText=t;chat.appendChild(d);chat.scrollTop=chat.scrollHeight;}
+function speak(t){try{var u=new SpeechSynthesisUtterance(t);u.lang='en-IN';speechSynthesis.speak(u);}catch(e){}}
 function clearChat(){chat.innerHTML='';add('JARVIS: Chat cleared Boss!');}
+function openCam(){document.getElementById('camInput').click();}
+function photoTaken(el){if(el.files.length>0){add('JARVIS CAMERA: Photo vachindhi Boss!');speak('Photo received Boss');}}
+function startMic(){var Rec=window.SpeechRecognition||window.webkitSpeechRecognition;if(!Rec){alert('Mic Chrome lo matrame');return;}var rec=new Rec();rec.lang='en-IN';rec.onresult=function(e){input.value=e.results[0][0].transcript;sendMsg();};rec.start();add('JARVIS: Listening...');}
 async function handleTools(text){
 var t=text.toLowerCase();
 if(t.indexOf('date')>-1||t.indexOf('today')>-1) return 'Today date is '+new Date().toLocaleDateString('en-IN',{timeZone:'Asia/Kolkata',weekday:'long',year:'numeric',month:'long',day:'numeric'})+', Boss.';
@@ -33,23 +41,27 @@ if(t.indexOf('time')>-1) return 'Time is '+new Date().toLocaleTimeString('en-IN'
 if(t.indexOf('weather')>-1){try{var r=await fetch('https://api.open-meteo.com/v1/forecast?latitude=17.385&longitude=78.4867&current=temperature_2m,relative_humidity_2m,wind_speed_10m');var j=await r.json();return 'Hyderabad lo ippudu '+j.current.temperature_2m+'C, Humidity '+j.current.relative_humidity_2m+'%, Wind '+j.current.wind_speed_10m+' km/h, Boss.';}catch(e){return 'Weather error';}}
 if(t.indexOf('bitcoin')>-1){try{var r2=await fetch('https://api.coingecko.com/api/v3/simple/price?ids=bitcoin&vs_currencies=usd,inr');var j2=await r2.json();return 'Bitcoin: $'+j2.bitcoin.usd+' / Rs.'+j2.bitcoin.inr;}catch(e){return 'Crypto error';}}
 if(t.indexOf('news')>-1){try{var r4=await fetch('https://hn.algolia.com/api/v1/search?tags=front_page&hitsPerPage=3');var j4=await r4.json();return 'News: 1) '+j4.hits[0].title+' 2) '+j4.hits[1].title+' 3) '+j4.hits[2].title;}catch(e){return 'News error';}}
+if(t.indexOf('coin')>-1) return 'Coin: '+(Math.random()<0.5?'Heads':'Tails')+', Boss!';
+if(t.indexOf('dice')>-1) return 'Dice: '+(Math.floor(Math.random()*6)+1)+', Boss!';
+if(t.indexOf('joke')>-1) return 'Why did developer go broke? Because he used up all his cache!';
 return null;
 }
-function isAgentMode(text){var t=text.toLowerCase();return t.indexOf('briefing')>-1||t.indexOf('brief')>-1;}
+function isAgentMode(text){var t=text.toLowerCase();return t.indexOf('brief')>-1||t.indexOf('breif')>-1||t.indexOf('brif')>-1||t.indexOf('plan')>-1;}
 async function runAgent(){
 add('JARVIS AGENT: Agent Mode ACTIVATED!');
 var a=await handleTools('date');var b=await handleTools('time');var c=await handleTools('weather');var d=await handleTools('news');var e=await handleTools('bitcoin');
-add('JARVIS AGENT: Morning Briefing Boss! '+a+' '+b+' '+c+' '+d+' '+e);
+var s='Morning Briefing Boss! '+a+' '+b+' '+c+' '+d+' '+e;
+add('JARVIS AGENT: '+s);speak(s);
 }
 async function sendMsg(){
 var t=input.value.trim();if(!t) return;
 add('YOU: '+t);input.value='';
 if(isAgentMode(t)){await runAgent();return;}
 var ans=await handleTools(t);
-if(ans){add('JARVIS TOOL: '+ans);return;}
-add('JARVIS: Hello Boss! Nenu Agent ni! briefing ani type chey!');
+if(ans){add('JARVIS TOOL: '+ans);speak(ans);return;}
+add('JARVIS: Hello Boss! Try - briefing, date, time, weather, bitcoin, news');
 }
-add('JARVIS: Hello Boss! Episode 7 Ready! Try - give me my morning briefing');
+add('JARVIS: Hello Boss! All Buttons Back! MIC CAM CLEAR EXECUTE Ready!');
 </script>
 </body>
 </html>
