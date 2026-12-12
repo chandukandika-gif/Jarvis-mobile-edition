@@ -130,7 +130,11 @@ async function runAgent(goal){
 }
 async function sendMsg(){
   const t=input.value.trim(); if(!t) return;
-  add('YOU: '+t); input.value='';
+  add('YOU: '+t); 
+  if(isAgentMode(t)){
+  runAgent(t);
+  return;
+  }input.value='';
   const toolAns=await handleTools(t);
   if(toolAns){ add('JARVIS [TOOL]: '+toolAns); speak(toolAns); return; }
   add('JARVIS: Thinking...');
