@@ -6,6 +6,25 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>JARVIS</title>
 <style>
+  <script>
+const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+if (SpeechRecognition) {
+  const recognition = new SpeechRecognition();
+  recognition.continuous = true;
+  recognition.interimResults = true;
+  recognition.lang = 'en-US';
+  recognition.onresult = (event) => {
+    const text = Array.from(event.results).map(r => r[0].transcript).join('').toLowerCase();
+    if (text.includes('hey jarvis')) {
+      const speak = new SpeechSynthesisUtterance('Yes Boss, I am awake');
+      speechSynthesis.speak(speak);
+      document.getElementById('status').textContent = 'LISTENING...';
+    }
+  };
+  recognition.onend = () => recognition.start();
+  recognition.start();
+}
+</script>
 body{background:#020617;color:#38bdf8;padding:12px;font-family:sans-serif;margin:0}
 h1{text-align:center;margin:5px 0}
 .chat{border:1px solid #1e293b;background:#0f172a;height:340px;overflow-y:auto;padding:12px;border-radius:12px;color:#fff}
