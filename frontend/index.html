@@ -6,24 +6,24 @@
 <title>J.A.R.V.I.S</title>
 <style>
 body{background:#020617;color:#38bdf8;padding:12px;font-family:sans-serif;margin:0}
-h1{text-align:center;margin:5px 0;color:#38bdf8}
+h1{text-align:center;margin:5px 0}
 p.sub{text-align:center;color:#94a3b8;margin:0 0 10px;font-size:13px}
 .chat{border:1px solid #1e293b;background:#0f172a;height:340px;overflow-y:auto;padding:12px;border-radius:12px;color:#fff}
-.msg{margin:8px 0;padding:9px;background:#1e293b;border-left:3px solid #38bdf8;border-radius:6px;white-space:pre-wrap}
+.msg{margin:8px 0;padding:9px;background:#1e293b;border-left:3px solid #38bdf8;border-radius:6px}
 .input-area{display:flex;gap:6px;margin-top:12px}
 input{flex:1;padding:13px;background:#0f172a;border:1px solid #38bdf8;color:#fff;border-radius:8px}
-button{background:#38bdf8;color:#000;padding:12px 10px;border:none;font-weight:bold;border-radius:8px;cursor:pointer}
+button{background:#38bdf8;color:#000;padding:12px 10px;border:none;font-weight:bold;border-radius:8px}
 </style>
 </head>
 <body>
 <h1>J.A.R.V.I.S</h1>
-<p class="sub">Just A Rather Very Intelligent System • Online • 15 Tools + Agent</p>
+<p class="sub">Just A Rather Very Intelligent System - Online - 15 Tools + Agent</p>
 <div class="chat" id="chat"></div>
 <div class="input-area">
 <input id="msg" placeholder="Ask JARVIS...">
-<button onclick="startMic()">🎤</button>
-<button onclick="openCam()">📷</button>
-<button onclick="clearChat()">🧹</button>
+<button onclick="startMic()">MIC</button>
+<button onclick="openCam()">CAM</button>
+<button onclick="clearChat()">CLEAR</button>
 <button onclick="sendMsg()">EXECUTE</button>
 </div>
 <input type="file" id="camInput" accept="image/*" capture="camera" style="display:none" onchange="photoTaken(this)">
@@ -31,28 +31,27 @@ button{background:#38bdf8;color:#000;padding:12px 10px;border:none;font-weight:b
 let API_KEY = localStorage.getItem('jarvis_key');
 if(!API_KEY){ API_KEY = prompt('Enter Gemini API Key:'); if(API_KEY) localStorage.setItem('jarvis_key', API_KEY); }
 const MODELS = ["gemini-3.5-flash-lite","gemini-3.5-flash"];
-let MEMORY = JSON.parse(localStorage.getItem('jarvis_memory')||'[]');
+let MEMORY = [];
 const chat=document.getElementById('chat');
 const input=document.getElementById('msg');
-function add(t){ const d=document.createElement('div'); d.className='msg'; d.innerText=t; chat.appendChild(d); chat.scrollTop=chat.scrollHeight; }
-function speak(t){ const u=new SpeechSynthesisUtterance(t); u.lang='en-IN'; speechSynthesis.speak(u); }
+function add(t){ var d=document.createElement('div'); d.className='msg'; d.innerText=t; chat.appendChild(d); chat.scrollTop=chat.scrollHeight; }
+function speak(t){ var u=new SpeechSynthesisUtterance(t); u.lang='en-IN'; speechSynthesis.speak(u); }
 function clearChat(){ chat.innerHTML=''; add('JARVIS: Chat cleared Boss!'); }
 function openCam(){ document.getElementById('camInput').click(); }
-function photoTaken(el){ if(el.files.length>0){ add('JARVIS [CAMERA]: Photo vachindhi Boss! 📷'); speak('Photo received Boss'); } }
+function photoTaken(el){ if(el.files.length>0){ add('JARVIS CAMERA: Photo vachindhi Boss!'); speak('Photo received Boss'); } }
 function startMic(){
-  const Rec = window.SpeechRecognition || window.webkitSpeechRecognition;
+  var Rec = window.SpeechRecognition || window.webkitSpeechRecognition;
   if(!Rec){ alert('Mic Chrome lo matrame'); return; }
-  const rec = new Rec(); rec.lang='en-IN';
+  var rec = new Rec(); rec.lang='en-IN';
   rec.onresult=function(e){ input.value=e.results[0][0].transcript; sendMsg(); };
-  rec.start(); add('JARVIS: Listening... 🎤');
+  rec.start(); add('JARVIS: Listening...');
 }
 async function callGemini(p){
-  const contents=MEMORY.slice(-10).map(m=>({role:m.role,parts:[{text:m.text}]}));
-  contents.push({role:'user',parts:[{text:p}]});
-  for(const m of MODELS){
+  var contents=[{role:'user',parts:[{text:p}]}];
+  for(var i=0;i<MODELS.length;i++){
     try{
-      const res=await fetch("https://generativelanguage.googleapis.com/v1beta/models/"+m+":generateContent?key="+API_KEY,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({contents:contents})});
-      const data=await res.json();
+      var res=await fetch("https://generativelanguage.googleapis.com/v1beta/models/"+MODELS[i]+":generateContent?key="+API_KEY,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({contents:contents})});
+      var data=await res.json();
       if(data.error) continue;
       return data.candidates[0].content.parts[0].text;
     }catch(e){}
@@ -60,15 +59,60 @@ async function callGemini(p){
   return 'Error';
 }
 async function handleTools(text){
-  const t=text.toLowerCase();
-  if(t.includes('date')||t.includes('today')) return 'Today date is '+new Date().toLocaleDateString('en-IN',{timeZone:'Asia/Kolkata',weekday:'long',year:'numeric',month:'long',day:'numeric'})+', Boss.';
-  if(/\btime\b/.test(t)) return 'Time is '+new Date().toLocaleTimeString('en-IN',{timeZone:'Asia/Kolkata'})+', Boss.';
-  if(t.includes('weather')){
+  var t=text.toLowerCase();
+  if(t.indexOf('date')>-1 || t.indexOf('today')>-1) return 'Today date is '+new Date().toLocaleDateString('en-IN',{timeZone:'Asia/Kolkata',weekday:'long',year:'numeric',month:'long',day:'numeric'})+', Boss.';
+  if(t.indexOf('time')>-1) return 'Time is '+new Date().toLocaleTimeString('en-IN',{timeZone:'Asia/Kolkata'})+', Boss.';
+  if(t.indexOf('weather')>-1){
     try{
-      const r=await fetch('https://api.open-meteo.com/v1/forecast?latitude=17.385&longitude=78.4867&current=temperature_2m,relative_humidity_2m,wind_speed_10m');
-      const j=await r.json(); return 'Hyderabad lo ippudu '+j.current.temperature_2m+'°C, Humidity '+j.current.relative_humidity_2m+'%, Wind '+j.current.wind_speed_10m+' km/h, Boss.';
-    }catch(e){ return 'Weather service error, Boss.'; }
+      var r=await fetch('https://api.open-meteo.com/v1/forecast?latitude=17.385&longitude=78.4867&current=temperature_2m,relative_humidity_2m,wind_speed_10m');
+      var j=await r.json(); return 'Hyderabad lo ippudu '+j.current.temperature_2m+'C, Humidity '+j.current.relative_humidity_2m+'%, Wind '+j.current.wind_speed_10m+' km/h, Boss.';
+    }catch(e){ return 'Weather error, Boss.'; }
   }
-  const m=t.match(/(\d+)\s*(seconds?|secs?|minutes?|mins?|hours?|hrs?)/i);
-  if((t.includes('timer'))&&m){
-    const amt=parseInt(m[1]); const
+  if(t.indexOf('bitcoin')>-1 || t.indexOf('crypto')>-1){
+    try{ var r2=await fetch('https://api.coingecko.com/api/v3/simple/price?ids=bitcoin&vs_currencies=usd,inr'); var j2=await r2.json(); return 'Bitcoin price: $'+j2.bitcoin.usd+' / Rs.'+j2.bitcoin.inr+', Boss.'; }catch(e){ return 'Crypto error, Boss.'; }
+  }
+  if(t.indexOf('coin')>-1 || t.indexOf('toss')>-1) return 'Coin: '+(Math.random()<0.5?'Heads':'Tails')+', Boss!';
+  if(t.indexOf('dice')>-1) return 'Dice rolled: '+(Math.floor(Math.random()*6)+1)+', Boss!';
+  if(t.indexOf('joke')>-1){ try{ var r3=await fetch('https://official-joke-api.appspot.com/random_joke'); var j3=await r3.json(); return j3.setup+' - '+j3.punchline; }catch(e){ return 'Why did developer go broke? Because he used up all his cache!'; } }
+  if(t.indexOf('quote')>-1){ var q=['We dont watch future. We build it.','Dream big, build bigger.','Discipline beats motivation.']; return 'Quote: '+q[Math.floor(Math.random()*q.length)]; }
+  if(t.indexOf('news')>-1){ try{ var r4=await fetch('https://hn.algolia.com/api/v1/search?tags=front_page&hitsPerPage=3'); var j4=await r4.json(); return 'Top News: 1) '+j4.hits[0].title+' 2) '+j4.hits[1].title+' 3) '+j4.hits[2].title; }catch(e){ return 'News error, Boss.'; } }
+  if(t.indexOf('dollar')>-1 || t.indexOf('currency')>-1 || t.indexOf('usd to inr')>-1){ try{ var r5=await fetch('https://open.er-api.com/v6/latest/USD'); var j5=await r5.json(); return '1 USD = '+j5.rates.INR+' INR, Boss.'; }catch(e){ return 'Currency error, Boss.'; } }
+  if(t.indexOf('password')>-1){ var chars='ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789!@#$%'; var p=''; for(var k=0;k<12;k++) p+=chars[Math.floor(Math.random()*chars.length)]; return 'Your password: '+p; }
+  if(t.indexOf('open youtube')>-1){ window.open('https://www.youtube.com'); return 'Opening YouTube, Boss.'; }
+  if(t.indexOf('open google')>-1){ window.open('https://www.google.com'); return 'Opening Google, Boss.'; }
+  if(t.indexOf('play ')===0){ var q2=text.replace(/play /i,'').trim(); if(q2){ window.open('https://www.youtube.com/results?search_query='+encodeURIComponent(q2)); return 'Searching YouTube for '+q2+', Boss.'; } }
+  return null;
+}
+function isAgentMode(text){
+  var t=text.toLowerCase();
+  return t.indexOf('briefing')>-1 || t.indexOf('plan')>-1 || t.indexOf('research')>-1 || t.indexOf('analyze')>-1 || t.indexOf('brief')>-1;
+}
+async function runAgent(goal){
+  add('JARVIS AGENT: Agent Mode ACTIVATED!');
+  add('JARVIS: Fetching Date and Time...');
+  var dateRes = await handleTools('what is date');
+  var timeRes = await handleTools('what is time');
+  add('JARVIS: Fetching Weather...');
+  var weatherRes = await handleTools('what is weather');
+  add('JARVIS: Fetching News...');
+  var newsRes = await handleTools('news');
+  add('JARVIS: Fetching Crypto...');
+  var cryptoRes = await handleTools('bitcoin price');
+  var summary = 'Morning Briefing Boss! ' + dateRes + ' ' + timeRes + ' ' + weatherRes + ' ' + newsRes + ' ' + cryptoRes;
+  add('JARVIS AGENT: ' + summary);
+  speak(summary);
+}
+async function sendMsg(){
+  var t=input.value.trim(); if(!t) return;
+  add('YOU: '+t); input.value='';
+  if(isAgentMode(t)){ await runAgent(t); return; }
+  var toolAns=await handleTools(t);
+  if(toolAns){ add('JARVIS TOOL: '+toolAns); speak(toolAns); return; }
+  add('JARVIS: Thinking...');
+  var reply=await callGemini(t);
+  chat.lastChild.innerText='JARVIS: '+reply; speak(reply);
+}
+add('JARVIS: Hello Boss! 15 Tools + Agent Mode ready! Try - give me my morning briefing');
+</script>
+</body>
+</html>
