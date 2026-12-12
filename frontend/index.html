@@ -17,7 +17,7 @@ button{background:#38bdf8;color:#000;padding:12px 10px;border:none;font-weight:b
 </head>
 <body>
 <h1>J.A.R.V.I.S</h1>
-<p class="sub">15 Tools Ready • Online</p>
+<p class="sub">15 Tools + Agent Mode • Online</p>
 <div class="chat" id="chat"></div>
 <div class="input-area">
 <input id="msg" placeholder="Ask JARVIS...">
@@ -59,11 +59,41 @@ async function callGemini(p){
   }
   return 'Error';
 }
-// ===== 15 TOOLS =====
 async function handleTools(text){
-  // ===== AGENT MODE - EPISODE 07 =====
+  const t=text.toLowerCase();
+  if(/\btime\b/.test(t)) return 'Time is '+new Date().toLocaleTimeString('en-IN',{timeZone:'Asia/Kolkata'})+', Boss.';
+  if(t.includes('weather')){
+    try{
+      const r=await fetch('https://api.open-meteo.com/v1/forecast?latitude=17.385&longitude=78.4867&current=temperature_2m,relative_humidity_2m,wind_speed_10m');
+      const j=await r.json(); return 'Hyderabad lo ippudu '+j.current.temperature_2m+'°C, Humidity '+j.current.relative_humidity_2m+'%, Wind '+j.current.wind_speed_10m+' km/h, Boss.';
+    }catch(e){ return 'Weather service error, Boss.'; }
+  }
+  const m=t.match(/(\d+)\s*(seconds?|secs?|minutes?|mins?|hours?|hrs?)/i);
+  if((t.includes('timer'))&&m){
+    const amt=parseInt(m[1]); const unit=m[2].toLowerCase();
+    const f=/^(hours?|hrs?)/.test(unit)?3600000:/^(seconds?|secs?)/.test(unit)?1000:60000;
+    setTimeout(()=>{ add('JARVIS: Timer done Boss! ⏲️'); speak('Timer done Boss!'); }, amt*f);
+    return 'Timer set for '+amt+' '+unit+', Boss.';
+  }
+  if(t.includes('dice')) return 'Dice rolled: '+ (Math.floor(Math.random()*6)+1) +', Boss!';
+  if(t.includes('coin')||t.includes('toss')) return 'Coin: '+(Math.random()<0.5?'Heads':'Tails')+', Boss!';
+  if(t.includes('joke')){ try{ const r=await fetch('https://official-joke-api.appspot.com/random_joke'); const j=await r.json(); return j.setup+' - '+j.punchline; }catch(e){ return 'Why did the developer go broke? Because he used up all his cache!'; } }
+  if(t.includes('quote')){ const q=['We dont watch the future. We build it.','Dream big, build bigger.','Discipline beats motivation.']; return 'Quote: '+q[Math.floor(Math.random()*q.length)]; }
+  if(t.includes('news')){ try{ const r=await fetch('https://hn.algolia.com/api/v1/search?tags=front_page&hitsPerPage=3'); const j=await r.json(); return 'Top Tech News: 1) '+j.hits[0].title+' 2) '+j.hits[1].title+' 3) '+j.hits[2].title; }catch(e){ return 'News fetch error, Boss.'; } }
+  if(t.includes('translate')){ const q=text.replace(/translate (this )?/i,'').replace(/to telugu/i,'').trim()||'hello'; try{ const r=await fetch('https://api.mymemory.translated.net/get?q='+encodeURIComponent(q)+'&langpair=en|te'); const d=await r.json(); return 'In Telugu: '+d.responseData.translatedText; }catch(e){ return 'Translate error, Boss.'; } }
+  if(t.includes('dollar')||t.includes('currency')||t.includes('usd to inr')){ try{ const r=await fetch('https://open.er-api.com/v6/latest/USD'); const j=await r.json(); return '1 USD = '+j.rates.INR+' INR, Boss.'; }catch(e){ return 'Currency error, Boss.'; } }
+  if(t.includes('meaning of')||t.includes('meaning')){ const w=text.replace(/.*meaning of/i,'').replace(/.*meaning/i,'').trim().split(' ')[0]||'hello'; try{ const r=await fetch('https://api.dictionaryapi.dev/api/v2/entries/en/'+w); const j=await r.json(); return w+' meaning: '+j[0].meanings[0].definitions[0].definition; }catch(e){ return 'Meaning not found, Boss.'; } }
+  if(t.includes('password')){ const chars='ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789!@#$%'; let p=''; for(let i=0;i<12;i++) p+=chars[Math.floor(Math.random()*chars.length)]; return 'Your secure password: '+p; }
+  if(t.includes('wikipedia')||t.includes('who is')||t.includes('what is')){ const q=text.replace(/wikipedia|who is|what is/i,'').trim(); try{ const r=await fetch('https://en.wikipedia.org/api/rest_v1/page/summary/'+encodeURIComponent(q)); const j=await r.json(); if(j.extract) return j.extract.slice(0,300); }catch(e){} }
+  if(t.includes('open youtube')){ window.open('https://www.youtube.com'); return 'Opening YouTube, Boss.'; }
+  if(t.includes('open google')){ window.open('https://www.google.com'); return 'Opening Google, Boss.'; }
+  if(t.includes('play ')){ const q=text.replace(/play /i,'').trim(); if(q){ window.open('https://www.youtube.com/results?search_query='+encodeURIComponent(q)); return 'Searching YouTube for '+q+', Boss.'; } }
+  if(t.includes('bitcoin')||t.includes('crypto')){ try{ const r=await fetch('https://api.coingecko.com/api/v3/simple/price?ids=bitcoin&vs_currencies=usd,inr'); const j=await r.json(); return 'Bitcoin price: $'+j.bitcoin.usd+' / Rs.'+j.bitcoin.inr+', Boss.'; }catch(e){ return 'Crypto fetch error, Boss.'; } }
+  return null;
+}
+// ===== AGENT MODE - EPISODE 07 =====
 function isAgentMode(text){
-  const t = text.toLowerCase();
+  const t=text.toLowerCase();
   return t.includes('briefing') || t.includes('plan') || t.includes('research') || t.includes('analyze') || t.includes('brief');
 }
 async function runAgent(goal){
@@ -82,66 +112,17 @@ async function runAgent(goal){
   add('JARVIS [AGENT]: ' + summary);
   speak(summary);
 }
-  const t=text.toLowerCase();
-  // 1 Time
-  if(/\btime\b/.test(t)) return 'Time is '+new Date().toLocaleTimeString('en-IN',{timeZone:'Asia/Kolkata'})+', Boss.';
-  // 2 Weather - Hyderabad default, location allow chesthe nee location
-  if(t.includes('weather')){
-    try{
-      const r=await fetch('https://api.open-meteo.com/v1/forecast?latitude=17.385&longitude=78.4867&current=temperature_2m,relative_humidity_2m,wind_speed_10m');
-      const j=await r.json(); return 'Hyderabad lo ippudu '+j.current.temperature_2m+'°C, Humidity '+j.current.relative_humidity_2m+'%, Wind '+j.current.wind_speed_10m+' km/h, Boss.';
-    }catch(e){ return 'Weather service error, Boss.'; }
-  }
-  // 3 Timer
-  const m=t.match(/(\d+)\s*(seconds?|secs?|minutes?|mins?|hours?|hrs?)/i);
-  if((t.includes('timer'))&&m){
-    const amt=parseInt(m[1]); const unit=m[2].toLowerCase();
-    const f=/^(hours?|hrs?)/.test(unit)?3600000:/^(seconds?|secs?)/.test(unit)?1000:60000;
-    setTimeout(()=>{ add('JARVIS: Timer done Boss! ⏲️'); speak('Timer done Boss!'); }, amt*f);
-    return 'Timer set for '+amt+' '+unit+', Boss.';
-  }
-  // 4 Dice / Coin
-  if(t.includes('dice')) return 'Dice rolled: '+ (Math.floor(Math.random()*6)+1) +', Boss!';
-  if(t.includes('coin')||t.includes('toss')) return 'Coin: '+(Math.random()<0.5?'Heads':'Tails')+', Boss!';
-  // 5 Joke
-  if(t.includes('joke')){ try{ const r=await fetch('https://official-joke-api.appspot.com/random_joke'); const j=await r.json(); return j.setup+' - '+j.punchline; }catch(e){ return 'Why did the developer go broke? Because he used up all his cache!'; } }
-  // 6 Quote
-  if(t.includes('quote')){ const q=['We dont watch the future. We build it.','Dream big, build bigger.','Discipline beats motivation.']; return 'Quote: '+q[Math.floor(Math.random()*q.length)]; }
-  // 7 News
-  if(t.includes('news')){ try{ const r=await fetch('https://hn.algolia.com/api/v1/search?tags=front_page&hitsPerPage=3'); const j=await r.json(); return 'Top Tech News: 1) '+j.hits[0].title+' 2) '+j.hits[1].title+' 3) '+j.hits[2].title; }catch(e){ return 'News fetch error, Boss.'; } }
-  // 8 Translate
-  if(t.includes('translate')){ const q=text.replace(/translate (this )?/i,'').replace(/to telugu/i,'').trim()||'hello'; try{ const r=await fetch('https://api.mymemory.translated.net/get?q='+encodeURIComponent(q)+'&langpair=en|te'); const d=await r.json(); return 'In Telugu: '+d.responseData.translatedText; }catch(e){ return 'Translate error, Boss.'; } }
-  // 9 Currency
-  if(t.includes('dollar')||t.includes('currency')||t.includes('usd to inr')){ try{ const r=await fetch('https://open.er-api.com/v6/latest/USD'); const j=await r.json(); return '1 USD = '+j.rates.INR+' INR, Boss.'; }catch(e){ return 'Currency error, Boss.'; } }
-  // 10 Word Meaning
-  if(t.includes('meaning of')||t.includes('meaning')){ const w=text.replace(/.*meaning of/i,'').replace(/.*meaning/i,'').trim().split(' ')[0]||'hello'; try{ const r=await fetch('https://api.dictionaryapi.dev/api/v2/entries/en/'+w); const j=await r.json(); return w+' meaning: '+j[0].meanings[0].definitions[0].definition; }catch(e){ return 'Meaning not found, Boss.'; } }
-  // 11 Password
-  if(t.includes('password')){ const chars='ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789!@#$%'; let p=''; for(let i=0;i<12;i++) p+=chars[Math.floor(Math.random()*chars.length)]; return 'Your secure password: '+p; }
-  // 12 Wikipedia
-  if(t.includes('wikipedia')||t.includes('who is')||t.includes('what is')){ const q=text.replace(/wikipedia|who is|what is/i,'').trim(); try{ const r=await fetch('https://en.wikipedia.org/api/rest_v1/page/summary/'+encodeURIComponent(q)); const j=await r.json(); if(j.extract) return j.extract.slice(0,300); }catch(e){} }
-  // 13 Open Apps
-  if(t.includes('open youtube')){ window.open('https://www.youtube.com'); return 'Opening YouTube, Boss.'; }
-  if(t.includes('open google')){ window.open('https://www.google.com'); return 'Opening Google, Boss.'; }
-  // 14 Play YouTube
-  if(t.includes('play ')){ const q=text.replace(/play /i,'').trim(); if(q){ window.open('https://www.youtube.com/results?search_query='+encodeURIComponent(q)); return 'Searching YouTube for '+q+', Boss.'; } }
-  // 15 Crypto
-  if(t.includes('bitcoin')||t.includes('crypto')){ try{ const r=await fetch('https://api.coingecko.com/api/v3/simple/price?ids=bitcoin&vs_currencies=usd,inr'); const j=await r.json(); return 'Bitcoin price: $'+j.bitcoin.usd+' / Rs.'+j.bitcoin.inr+', Boss.'; }catch(e){ return 'Crypto fetch error, Boss.'; } }
-  return null;
-}
 async function sendMsg(){
   const t=input.value.trim(); if(!t) return;
-  add('YOU: '+t); 
-  if(isAgentMode(t)){
-  runAgent(t);
-  return;
-  }input.value='';
+  add('YOU: '+t); input.value='';
+  if(isAgentMode(t)){ await runAgent(t); return; }
   const toolAns=await handleTools(t);
   if(toolAns){ add('JARVIS [TOOL]: '+toolAns); speak(toolAns); return; }
   add('JARVIS: Thinking...');
   const reply=await callGemini(t);
   chat.lastChild.innerText='JARVIS: '+reply; speak(reply);
 }
-add('JARVIS: Hello Boss! 15 Tools ready! Time, Weather, Timer, Joke, Translate, Crypto anni ready!');
+add('JARVIS: Hello Boss! 15 Tools + Agent Mode ready! Try - give me my morning briefing');
 </script>
 </body>
 </html>
