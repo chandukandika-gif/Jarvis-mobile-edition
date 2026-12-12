@@ -61,6 +61,27 @@ async function callGemini(p){
 }
 // ===== 15 TOOLS =====
 async function handleTools(text){
+  // ===== AGENT MODE - EPISODE 07 =====
+function isAgentMode(text){
+  const t = text.toLowerCase();
+  return t.includes('briefing') || t.includes('plan') || t.includes('research') || t.includes('analyze') || t.includes('brief');
+}
+async function runAgent(goal){
+  add('JARVIS [AGENT 🤖]: Agent Mode ACTIVATED!');
+  add('JARVIS: Goal analyze chesthunna...');
+  add('JARVIS: ⚙️ Fetching Time... ✅');
+  const timeRes = await handleTools('what is time');
+  add('JARVIS: ⚙️ Fetching Weather... ✅');
+  const weatherRes = await handleTools('what is weather');
+  add('JARVIS: ⚙️ Fetching News... ✅');
+  const newsRes = await handleTools('news');
+  add('JARVIS: ⚙️ Fetching Crypto... ✅');
+  const cryptoRes = await handleTools('bitcoin price');
+  add('JARVIS: 🎙️ Synthesizing report...');
+  const summary = 'Morning Briefing Boss! ' + timeRes + ' ' + weatherRes + ' ' + newsRes + ' ' + cryptoRes;
+  add('JARVIS [AGENT]: ' + summary);
+  speak(summary);
+}
   const t=text.toLowerCase();
   // 1 Time
   if(/\btime\b/.test(t)) return 'Time is '+new Date().toLocaleTimeString('en-IN',{timeZone:'Asia/Kolkata'})+', Boss.';
