@@ -76,7 +76,10 @@ async function handleTools(text){
     return 'Timer set for '+amt+' '+unit+', Boss.';
   }
   if(t.includes('dice')) return 'Dice rolled: '+ (Math.floor(Math.random()*6)+1) +', Boss!';
-  if((t.includes('coin')||t.includes('toss')) return 'Coin: '+(Math.random()<0.5?'Heads':'Tails')+', Boss!';
+  if(t.includes('bitcoin')||t.includes('crypto')){
+    try{ const r=await fetch('https://api.coingecko.com/api/v3/simple/price?ids=bitcoin&vs_currencies=usd,inr'); const j=await r.json(); return 'Bitcoin price: $'+j.bitcoin.usd+' / Rs.'+j.bitcoin.inr+', Boss.'; }catch(e){ return 'Crypto fetch error, Boss.'; }
+  }
+  if(t.includes('coin')||t.includes('toss')) return 'Coin: '+(Math.random()<0.5?'Heads':'Tails')+', Boss!';
   if(t.includes('joke')){ try{ const r=await fetch('https://official-joke-api.appspot.com/random_joke'); const j=await r.json(); return j.setup+' - '+j.punchline; }catch(e){ return 'Why did the developer go broke? Because he used up all his cache!'; } }
   if(t.includes('quote')){ const q=['We dont watch the future. We build it.','Dream big, build bigger.','Discipline beats motivation.']; return 'Quote: '+q[Math.floor(Math.random()*q.length)]; }
   if(t.includes('news')){ try{ const r=await fetch('https://hn.algolia.com/api/v1/search?tags=front_page&hitsPerPage=3'); const j=await r.json(); return 'Top Tech News: 1) '+j.hits[0].title+' 2) '+j.hits[1].title+' 3) '+j.hits[2].title; }catch(e){ return 'News fetch error, Boss.'; } }
@@ -88,10 +91,8 @@ async function handleTools(text){
   if(t.includes('open youtube')){ window.open('https://www.youtube.com'); return 'Opening YouTube, Boss.'; }
   if(t.includes('open google')){ window.open('https://www.google.com'); return 'Opening Google, Boss.'; }
   if(t.includes('play ')){ const q=text.replace(/play /i,'').trim(); if(q){ window.open('https://www.youtube.com/results?search_query='+encodeURIComponent(q)); return 'Searching YouTube for '+q+', Boss.'; } }
-  if(t.includes('bitcoin')||t.includes('crypto')){ try{ const r=await fetch('https://api.coingecko.com/api/v3/simple/price?ids=bitcoin&vs_currencies=usd,inr'); const j=await r.json(); return 'Bitcoin price: $'+j.bitcoin.usd+' / Rs.'+j.bitcoin.inr+', Boss.'; }catch(e){ return 'Crypto fetch error, Boss.'; } }
   return null;
 }
-// ===== AGENT MODE - EPISODE 07 =====
 function isAgentMode(text){
   const t=text.toLowerCase();
   return t.includes('briefing') || t.includes('plan') || t.includes('research') || t.includes('analyze') || t.includes('brief');
