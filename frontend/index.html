@@ -6,56 +6,59 @@
 <title>J.A.R.V.I.S</title>
 <style>
 body{background:#000;color:#0ff;padding:15px;font-family:sans-serif;text-align:center}
-.chat{border:1px solid #0ff;height:280px;overflow-y:auto;padding:10px;color:#fff;text-align:left}
+.chat{border:1px solid #0ff;height:400px;overflow-y:auto;padding:10px;color:#fff;text-align:left}
 .msg{margin:6px 0;padding:8px;background:#111;border-left:3px solid #0ff}
-button{background:#0ff;color:#000;padding:13px 18px;border:none;font-weight:bold;border-radius:50px;margin:5px}
-input{padding:12px;width:68%;background:#000;border:1px solid #0ff;color:#fff}
-.top{display:flex;justify-content:space-between;align-items:center}
+input{padding:12px;width:75%;background:#000;border:1px solid #0ff;color:#fff}
+#status{color:#0f0;margin:10px;font-weight:bold}
 </style>
 </head>
 <body>
-<div class="top"><h1>J.A.R.V.I.S</h1><button onclick="toggleMic()" id="micBtn">🎙 START</button></div>
+<h1>J.A.R.V.I.S</h1>
+<div id="status">🎙 Listening... Jarvis ani piluvu Boss!</div>
 <div class="chat" id="chat"></div>
 <br>
-<input id="msg" placeholder="Type here... Boss">
-<button onclick="sendMsg()">EXECUTE</button>
-<br><br>
-<button onclick="quick('open youtube')">▶️ YouTube</button>
-<button onclick="quick('call amma')">📞 Call Amma</button>
-<button onclick="quick('what time is it')">🕒 Time</button>
-<button onclick="quick('open whatsapp')">💬 WhatsApp</button>
+<input id="msg" placeholder="Type here... Boss" onkeydown="if(event.key==='Enter') sendMsg()">
 
 <script>
-let API_KEY = "AQ.Ab8RN6IACJIcZAT_BMm0igdvJpWZBuVZHd9DFfEhQ8hUGV3zsA";
-if(!API_KEY){ API_KEY = prompt('AQ.Ab8RN6IACJIcZAT_BMm0igdvJpWZBuVZHd9DFfEhQ8hUGV3zsA'); if(API_KEY) localStorage.setItem('jarvis_key', API_KEY); }
-
+let API_KEY = "PASTE_YOUR_NEW_KEY_HERE";
 const chat=document.getElementById('chat');
 const input=document.getElementById('msg');
-let micOn=false, rec=null, isAgentMode=false;
+let micOn=false, rec=null, wakeLock=null;
 
 function add(t){ const d=document.createElement('div'); d.className='msg'; d.innerText=t; chat.appendChild(d); chat.scrollTop=chat.scrollHeight; }
 function speak(t){ try{ const u=new SpeechSynthesisUtterance(t); u.lang='en-IN'; speechSynthesis.speak(u);}catch(e){} }
-  
-// === TOOLS - FULL ===
+async function keepAwake(){ try{ wakeLock=await navigator.wakeLock.request('screen'); }catch(e){} }
+
 function handleTools(t){
   let low=t.toLowerCase();
   if(low.includes('youtube')){ window.open('https://youtube.com'); return 'YouTube open chesa Boss!'; }
-  if(low.includes('call')){ let num=low.replace(/[^0-9]/g,''); if(num.length>=10){ window.location.href='tel:'+num.slice(-10); return 'Calling Boss!'; } if(low.includes('amma')){ window.location.href='tel:9876543210'; return 'Calling Amma Boss!'; } return 'Number cheppu Boss'; }
+  if(low.includes('call')){
+    let num=low.replace(/[^0-9]/g,'');
+    if(num.length>=10){ window.location.href='tel:'+num.slice(-10); return 'Calling Boss!'; }
+    if(low.includes('amma')){ window.location.href='tel:9876543210'; return 'Calling Amma Boss!'; }
+    if(low.includes('nanna')){ window.location.href='tel:9123456789'; return 'Calling Nanna Boss!'; }
+    return 'Yevariki call cheyyali Boss? Number cheppu';
+  }
   if(low.includes('whatsapp')){ window.open('https://wa.me/919876543210'); return 'WhatsApp open chesa Boss!'; }
-  if(low.includes('google')){ window.open('https://google.com/search?q='+low.replace('google','')); return 'Google search chesa Boss!'; }
+  if(low.includes('google')){ let q=low.replace('google','').trim(); window.open('https://google.com/search?q='+q); return 'Google lo search chesa Boss!'; }
+  if(low.includes('maps')||low.includes('navigation')){ window.open('https://maps.google.com'); return 'Maps open chesa Boss! Navigation ready!'; }
   if(low.includes('time')){ return 'Boss, time '+new Date().toLocaleTimeString('en-IN',{timeZone:'Asia/Kolkata'}); }
-  if(low.includes('date')){ return 'Boss, today '+new Date().toLocaleDateString('en-IN'); }
+  if(low.includes('date')||low.includes('today')){ return 'Boss, today '+new Date().toLocaleDateString('en-IN'); }
+  if(low.includes('weather')){ window.open('https://weather.com'); return 'Weather chusthunna Boss!'; }
+  if(low.includes('news')){ window.open('https://news.google.com'); return 'News open chesa Boss!'; }
   if(low.includes('joke')){ return 'Why did developer go broke? He used all his cache! 😂'; }
-  if(low.includes('dice')){ return 'Dice: '+(Math.floor(Math.random()*6)+1); }
+  if(low.includes('dice')){ return 'Dice: '+(Math.floor(Math.random()*6)+1)+' vachindhi Boss!'; }
   if(low.includes('hello')||low.includes('hi')){ return 'Hello Boss! Nenu ready!'; }
   return null;
 }
+
 async function callGemini(p){
   try{
     let res=await fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key="+API_KEY,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({contents:[{parts:[{text:"You are JARVIS, short Telugu friend reply: "+p}]}]})});
     let data=await res.json(); return data.candidates[0].content.parts[0].text;
   }catch(e){ return 'Brain error Boss, Key chudu'; }
 }
+
 async function sendMsg(){
   let t=input.value.trim(); if(!t) return;
   add('YOU: '+t); input.value='';
@@ -63,22 +66,31 @@ async function sendMsg(){
   add('JARVIS: Thinking...');
   let reply=await callGemini(t); chat.lastChild.innerText='JARVIS: '+reply; speak(reply);
 }
-function quick(t){ input.value=t; sendMsg(); }
+
 function toggleMic(){
-  if(micOn){ if(rec) rec.stop(); micOn=false; document.getElementById('micBtn').innerText='🎙 START'; return; }
-  let wakeLock=null;
-async function keepAwake(){ try{ wakeLock=await navigator.wakeLock.request('screen'); }catch(e){} }
-function toggleMic(){
-  if(micOn){ if(rec) rec.stop(); micOn=false; document.getElementById('micBtn').innerText='🎙 START'; return; }
+  if(micOn) return;
   micOn=true; keepAwake();
-  document.getElementById('micBtn').innerText='🔴 STOP';
   rec=new (window.SpeechRecognition||window.webkitSpeechRecognition)();
-  rec.lang='en-IN'; rec.continuous=true;
-  rec.onresult=(e)=>{ let txt=e.results[e.results.length-1][0].transcript.trim(); if(txt.toLowerCase().includes('jarvis')){ add('YOU: '+txt); input.value=txt; sendMsg(); } };
+  rec.lang='en-IN'; rec.continuous=true; rec.interimResults=false;
+  rec.onresult=(e)=>{
+    let txt=e.results[e.results.length-1][0].transcript.trim();
+    if(txt.toLowerCase().includes('jarvis')){
+      add('YOU (Voice): '+txt); input.value=txt; sendMsg();
+    }
+  };
   rec.onend=()=>{ if(micOn) setTimeout(()=>{ try{rec.start()}catch(e){} },500); };
-  rec.start(); add('JARVIS: Background Mode ON Boss!'); speak('Background mode on boss');
+  rec.onerror=()=>{ if(micOn) setTimeout(()=>{ try{rec.start()}catch(e){} },1000); };
+  rec.start();
+  add('JARVIS: Background Mode ON Boss! Buttons levu, Voice ye!');
+  speak('Background mode on boss');
 }
-add('JARVIS: Hello Boss! Nenu ready!');
+
+document.addEventListener('visibilitychange', ()=>{
+  if(!document.hidden && micOn && rec){ try{rec.start()}catch(e){} keepAwake(); }
+});
+
+window.onload=()=>{ setTimeout(()=>{ toggleMic(); },1000); };
+add('JARVIS: Hello Boss! Nenu ready! Buttons levu, Jarvis ani piluvu!');
 </script>
 </body>
 </html>
