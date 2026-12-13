@@ -35,5 +35,45 @@ let micOn=false, rec=null, isAgentMode=false;
 
 function add(t){ const d=document.createElement('div'); d.className='msg'; d.innerText=t; chat.appendChild(d); chat.scrollTop=chat.scrollHeight; }
 function speak(t){ try{ const u=new SpeechSynthesisUtterance(t); u.lang='en-IN'; speechSynthesis.speak(u);}catch(e){} }
-
-// === TOOLS - N
+  
+// === TOOLS - FULL ===
+function handleTools(t){
+  let low=t.toLowerCase();
+  if(low.includes('youtube')){ window.open('https://youtube.com'); return 'YouTube open chesa Boss!'; }
+  if(low.includes('call')){ let num=low.replace(/[^0-9]/g,''); if(num.length>=10){ window.location.href='tel:'+num.slice(-10); return 'Calling Boss!'; } if(low.includes('amma')){ window.location.href='tel:9876543210'; return 'Calling Amma Boss!'; } return 'Number cheppu Boss'; }
+  if(low.includes('whatsapp')){ window.open('https://wa.me/919876543210'); return 'WhatsApp open chesa Boss!'; }
+  if(low.includes('google')){ window.open('https://google.com/search?q='+low.replace('google','')); return 'Google search chesa Boss!'; }
+  if(low.includes('time')){ return 'Boss, time '+new Date().toLocaleTimeString('en-IN',{timeZone:'Asia/Kolkata'}); }
+  if(low.includes('date')){ return 'Boss, today '+new Date().toLocaleDateString('en-IN'); }
+  if(low.includes('joke')){ return 'Why did developer go broke? He used all his cache! 😂'; }
+  if(low.includes('dice')){ return 'Dice: '+(Math.floor(Math.random()*6)+1); }
+  if(low.includes('hello')||low.includes('hi')){ return 'Hello Boss! Nenu ready!'; }
+  return null;
+}
+async function callGemini(p){
+  try{
+    let res=await fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key="+API_KEY,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({contents:[{parts:[{text:"You are JARVIS, short Telugu friend reply: "+p}]}]})});
+    let data=await res.json(); return data.candidates[0].content.parts[0].text;
+  }catch(e){ return 'Brain error Boss, Key chudu'; }
+}
+async function sendMsg(){
+  let t=input.value.trim(); if(!t) return;
+  add('YOU: '+t); input.value='';
+  let tool=handleTools(t); if(tool){ add('JARVIS: '+tool); speak(tool); return; }
+  add('JARVIS: Thinking...');
+  let reply=await callGemini(t); chat.lastChild.innerText='JARVIS: '+reply; speak(reply);
+}
+function quick(t){ input.value=t; sendMsg(); }
+function toggleMic(){
+  if(micOn){ if(rec) rec.stop(); micOn=false; document.getElementById('micBtn').innerText='🎙 START'; return; }
+  micOn=true; document.getElementById('micBtn').innerText='🔴 STOP';
+  rec=new (window.SpeechRecognition||window.webkitSpeechRecognition)();
+  rec.lang='en-IN'; rec.continuous=true;
+  rec.onresult=(e)=>{ let txt=e.results[e.results.length-1][0].transcript.trim(); add('YOU: '+txt); input.value=txt; sendMsg(); };
+  rec.onend=()=>{ if(micOn) rec.start(); };
+  rec.start(); add('JARVIS: Mic ON Boss'); speak('Yes Boss, I am awake');
+}
+add('JARVIS: Hello Boss! Nenu ready!');
+</script>
+</body>
+</html>
