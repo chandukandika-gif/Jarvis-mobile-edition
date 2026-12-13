@@ -66,12 +66,17 @@ async function sendMsg(){
 function quick(t){ input.value=t; sendMsg(); }
 function toggleMic(){
   if(micOn){ if(rec) rec.stop(); micOn=false; document.getElementById('micBtn').innerText='🎙 START'; return; }
-  micOn=true; document.getElementById('micBtn').innerText='🔴 STOP';
+  let wakeLock=null;
+async function keepAwake(){ try{ wakeLock=await navigator.wakeLock.request('screen'); }catch(e){} }
+function toggleMic(){
+  if(micOn){ if(rec) rec.stop(); micOn=false; document.getElementById('micBtn').innerText='🎙 START'; return; }
+  micOn=true; keepAwake();
+  document.getElementById('micBtn').innerText='🔴 STOP';
   rec=new (window.SpeechRecognition||window.webkitSpeechRecognition)();
   rec.lang='en-IN'; rec.continuous=true;
-  rec.onresult=(e)=>{ let txt=e.results[e.results.length-1][0].transcript.trim(); add('YOU: '+txt); input.value=txt; sendMsg(); };
-  rec.onend=()=>{ if(micOn) rec.start(); };
-  rec.start(); add('JARVIS: Mic ON Boss'); speak('Yes Boss, I am awake');
+  rec.onresult=(e)=>{ let txt=e.results[e.results.length-1][0].transcript.trim(); if(txt.toLowerCase().includes('jarvis')){ add('YOU: '+txt); input.value=txt; sendMsg(); } };
+  rec.onend=()=>{ if(micOn) setTimeout(()=>{ try{rec.start()}catch(e){} },500); };
+  rec.start(); add('JARVIS: Background Mode ON Boss!'); speak('Background mode on boss');
 }
 add('JARVIS: Hello Boss! Nenu ready!');
 </script>
